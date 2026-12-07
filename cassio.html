@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#16151a">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2">
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+    <title>Cássio Pereira | Links</title>
+    <meta name="robots" content="noindex">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Karla:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=21">
+<script data-goatcounter="https://pereiracassio.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+
+    <header class="compacto">
+        <h1><a href="/cassio.html">Cássio Pereira</a></h1>
+        <p id="sub"></p>
+    </header>
+
+    <main class="texto bio">
+        <div class="bio-botoes" id="links"></div>
+    </main>
+
+    <footer>
+        Cássio Pereira
+    </footer>
+
+    <script>
+    /* Os links vêm do painel (admin.html → Links do Instagram pessoal), guardados em site_config, chave links_cassio. */
+    (function () {
+        var ICONES = { instagram: 1, tiktok: 1, youtube: 1, whatsapp: 1 };
+        fetch('https://wqkgsotfwkzjwaowenrb.supabase.co/rest/v1/site_config?chave=eq.links_cassio&select=valor', { headers: { apikey: 'sb_publishable_p9Un5Po0_3kriGmSwOXIFQ_K8BCMLtt' } })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                var v = d && d[0] && d[0].valor, dados = {};
+                try { dados = typeof v === 'string' ? JSON.parse(v) : (v || {}); } catch (e) { dados = {}; }
+                document.getElementById('sub').textContent = dados.subtitulo || '';
+                var area = document.getElementById('links');
+                (dados.links || []).forEach(function (l) {
+                    if (!l || !l.url || !l.titulo || l.oculto) return;
+                    var a = document.createElement('a');
+                    a.className = 'blog-botao';
+                    a.href = /^(https?:|mailto:|tel:)/i.test(l.url) ? l.url : 'https://' + l.url;
+                    a.target = '_blank'; a.rel = 'noopener';
+                    if (ICONES[l.icone]) {
+                        var i = document.createElement('img');
+                        i.src = '/img/rede-' + l.icone + '.svg?v=1'; i.alt = ''; i.width = 22; i.height = 22;
+                        i.style.cssText = 'vertical-align:middle;margin:-3px 10px 0 0';
+                        a.appendChild(i);
+                    }
+                    a.appendChild(document.createTextNode(l.titulo));
+                    area.appendChild(a);
+                });
+            })
+            .catch(function () { /* sem rede: página vazia */ });
+    })();
+    </script>
+</body>
+</html>

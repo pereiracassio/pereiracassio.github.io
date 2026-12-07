@@ -189,6 +189,56 @@
             app.appendChild(el('p', { class: 'blog-data', text: 'A foto é cortada em quadrado, pelo centro, e aparece redonda. Escolha uma em que o rosto fique no meio.' }));
         }
 
+        /* ---- Links do Instagram pessoal (cassio.html): site_config, chave links_cassio, JSON { subtitulo, links: [{titulo, url, icone, oculto}] } ---- */
+        function linksCassio() {
+            limpar(); app.appendChild(topo());
+            app.appendChild(el('h2', { class: 'blog-h2', text: 'Links do Instagram pessoal' }));
+            var m = el('p', { class: 'msg' }); app.appendChild(m);
+            var dados = { subtitulo: '', links: [] };
+            var area = el('div', {}); app.appendChild(area);
+            var ICONES = [['', 'Sem ícone'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['whatsapp', 'WhatsApp']];
+            function desenhar() {
+                area.textContent = '';
+                area.appendChild(el('label', { text: 'Frase embaixo do nome (opcional)' }));
+                var sub = el('input', { type: 'text', value: dados.subtitulo || '' });
+                sub.addEventListener('input', function () { dados.subtitulo = sub.value; });
+                area.appendChild(sub);
+                dados.links.forEach(function (l, i) {
+                    var t = el('input', { type: 'text', placeholder: 'Nome do botão', value: l.titulo || '' });
+                    t.addEventListener('input', function () { l.titulo = t.value; });
+                    var u = el('input', { type: 'text', placeholder: 'Endereço (https://...)', value: l.url || '' });
+                    u.addEventListener('input', function () { l.url = u.value.trim(); });
+                    var ic = el('select', {}); ICONES.forEach(function (o) { var op = el('option', { value: o[0], text: o[1] }); if ((l.icone || '') === o[0]) op.selected = true; ic.appendChild(op); });
+                    ic.style.cssText = 'font:inherit;padding:8px;margin:0 8px 8px 0';
+                    ic.addEventListener('change', function () { l.icone = ic.value; });
+                    var oc = el('input', { type: 'checkbox' }); oc.checked = !!l.oculto; oc.style.cssText = 'width:auto;margin:0 6px 0 0';
+                    oc.addEventListener('change', function () { l.oculto = oc.checked; });
+                    var sobe = el('button', { type: 'button', class: 'sec', text: '↑' }); sobe.addEventListener('click', function () { if (i > 0) { dados.links.splice(i - 1, 0, dados.links.splice(i, 1)[0]); desenhar(); } });
+                    var desce = el('button', { type: 'button', class: 'sec', text: '↓' }); desce.addEventListener('click', function () { if (i < dados.links.length - 1) { dados.links.splice(i + 1, 0, dados.links.splice(i, 1)[0]); desenhar(); } });
+                    var tira = el('button', { type: 'button', class: 'perigo', text: 'Apagar' }); tira.addEventListener('click', function () { if (confirm('Apagar este link?')) { dados.links.splice(i, 1); desenhar(); } });
+                    area.appendChild(el('div', { class: 'item', style: 'display:block' }, [t, u, ic, el('label', { style: 'display:inline-block;margin-right:12px' }, [oc, document.createTextNode('Esconder')]), sobe, desce, tira]));
+                });
+                var novo = el('button', { type: 'button', class: 'sec', text: '+ Novo link' }); novo.addEventListener('click', function () { dados.links.push({ titulo: '', url: '', icone: '' }); desenhar(); });
+                var salvar = el('button', { type: 'button', text: 'Salvar' });
+                salvar.addEventListener('click', function () {
+                    var limpos = dados.links.filter(function (l) { return (l.titulo || '').trim() && (l.url || '').trim(); });
+                    if (limpos.length !== dados.links.length && !confirm('Links sem nome ou sem endereço serão descartados. Continuar?')) return;
+                    dados.links = limpos; salvar.disabled = true; msg(m, 'Salvando...');
+                    C.from('site_config').upsert({ chave: 'links_cassio', valor: JSON.stringify(dados), atualizado_em: new Date().toISOString() }, { onConflict: 'chave' }).then(function (r) {
+                        salvar.disabled = false;
+                        if (r.error) { msg(m, erroTexto(r.error), 'erro'); return; }
+                        msg(m, 'Salvo. Já está na página.', 'ok'); desenhar();
+                    });
+                });
+                var voltar = el('button', { type: 'button', class: 'sec', text: 'Voltar' }); voltar.addEventListener('click', function () { lista(); });
+                area.appendChild(el('div', { style: 'margin-top:14px' }, [novo, salvar, voltar, el('a', { href: 'cassio.html', text: 'Ver a página', style: 'margin-left:8px' })]));
+            }
+            C.from('site_config').select('valor').eq('chave', 'links_cassio').maybeSingle().then(function (r) {
+                try { var v = r.data && r.data.valor; var d = typeof v === 'string' ? JSON.parse(v) : v; if (d && d.links) dados = { subtitulo: d.subtitulo || '', links: d.links }; } catch (e) { /* começa vazio */ }
+                desenhar();
+            });
+        }
+
         function lista(aviso) {
             limpar(); app.appendChild(topo());
             app.appendChild(el('h2', { class: 'blog-h2', text: 'Postagens' }));
@@ -202,7 +252,8 @@
             });
             var fotoBtn = el('button', { type: 'button', class: 'sec', text: 'Trocar a foto do Quem sou eu' }); fotoBtn.addEventListener('click', fotoQuemSouEu);
             var visitasBtn = el('button', { type: 'button', class: 'sec', text: 'Visitas' }); visitasBtn.addEventListener('click', function () { visitas(1); });
-            app.appendChild(el('div', {}, [nova, atualizar, fotoBtn, visitasBtn]));
+            var linksBtn = el('button', { type: 'button', class: 'sec', text: 'Links do Instagram pessoal' }); linksBtn.addEventListener('click', linksCassio);
+            app.appendChild(el('div', {}, [nova, atualizar, fotoBtn, linksBtn, visitasBtn]));
             var area = el('div', {}, [el('p', { text: 'Carregando...' })]); app.appendChild(area);
             C.from('psicanalise_posts').select('id,titulo,publicado,publicado_em').order('criado_em', { ascending: false }).then(function (r) {
                 area.textContent = '';
